@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Admin | GEMOY STORE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05070d;color:#e8efff;font-family:system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}h1{margin:8px 0 14px}
+input{padding:11px;border-radius:10px;border:1px solid #1b2a4a;background:#070c18;color:#e8efff;font:inherit;width:100%;margin-bottom:10px}
+button{cursor:pointer;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,#1e6bff,#00b4ff)}
+button.g{background:#16213d}button.r{background:#7a1d2b}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{background:#16213d}.tabs button.on{background:linear-gradient(135deg,#1e6bff,#00b4ff)}
+.o{background:#0c1220;border:1px solid #1b2a4a;border-radius:14px;padding:14px;margin-bottom:10px}
+.o .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.o p{margin:4px 0;color:#8fa3c9;font-size:14px}.o b{color:#e8efff}
+.s{padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#1e6bff}.s.diproses{background:#b7791f}.s.selesai{background:#1f8a4c}.s.ditolak{background:#7a1d2b}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.act a{padding:8px 12px;border-radius:10px;background:#1f8a4c;color:#fff;text-decoration:none;font-weight:700}
+img{max-width:100%;max-height:420px;margin-top:8px;border-radius:10px}.hide{display:none}#er{color:#ff7b7b}
+</style></head><body><main>
+<h1>Admin GEMOY STORE</h1>
+<div id="lg"><input id="pw" type="password" placeholder="Password admin"><button id="go">Masuk</button><p id="er"></p></div>
+<div id="app" class="hide">
+ <div class="tabs" id="tabs"></div><div id="list"></div>
+ <p><button class="g" id="out">Keluar</button></p>
+</div>
+<script>
+var KEY=sessionStorage.getItem("ak")||"",orders=[],tab="semua",ST=["baru","diproses","selesai","ditolak"];
+function $(i){return document.getElementById(i)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function api(m,b,q){return fetch("/api/admin"+(q||""),{method:m,headers:{"x-admin-key":KEY,"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Error");return j})})}
+function load(){return api("GET").then(function(j){orders=j.orders;$("lg").classList.add("hide");$("app").classList.remove("hide");sessionStorage.setItem("ak",KEY);draw()})}
+function wa(n){n=n.replace(/\D/g,"");return n.charAt(0)==="0"?"62"+n.slice(1):n}
+function draw(){
+ var t=$("tabs");t.textContent="";
+ ["semua"].concat(ST).forEach(function(s){var c=s==="semua"?orders.length:orders.filter(function(o){return o.status===s}).length;var b=el("button",s===tab?"on":"",s+" ("+c+")");b.onclick=function(){tab=s;draw()};t.appendChild(b)});
+ var L=$("list");L.textContent="";var rows=orders.filter(function(o){return tab==="semua"||o.status===tab});
+ if(!rows.length)L.appendChild(el("p","","Belum ada order."));
+ rows.forEach(function(o){
+  var d=el("div","o"),h=el("div","h");h.appendChild(el("b","",o.id+" • "+o.pkg));h.appendChild(el("span","s "+o.status,o.status));d.appendChild(h);
+  d.appendChild(el("p","","WA: "+o.wa+"  |  Email: "+o.email));d.appendChild(el("p","",new Date(o.createdAt).toLocaleString("id-ID")));
+  var a=el("div","act"),im=el("div");
+  var w=el("a","","Chat WA");w.href="https://wa.me/"+wa(o.wa)+"?text="+encodeURIComponent("Halo, pesanan "+o.id+" ("+o.pkg+") di GEMOY STORE");w.target="_blank";w.rel="noopener";a.appendChild(w);
+  var pb=el("button","g","Lihat bukti");pb.onclick=function(){api("GET",null,"?proof="+encodeURIComponent(o.id)).then(function(j){im.textContent="";var i=new Image();i.src=j.proof;im.appendChild(i)}).catch(function(e){alert(e.message)})};a.appendChild(pb);
+  [["Proses","diproses"],["Selesai","selesai"],["Tolak","ditolak"]].forEach(function(p){if(o.status===p[1])return;var b=el("button","g",p[0]);b.onclick=function(){api("POST",{action:"status",id:o.id,status:p[1]}).then(load).catch(function(e){alert(e.message)})};a.appendChild(b)});
+  var x=el("button","r","Hapus");x.onclick=function(){if(confirm("Hapus order "+o.id+"?"))api("POST",{action:"delete",id:o.id}).then(load).catch(function(e){alert(e.message)})};a.appendChild(x);
+  d.appendChild(a);d.appendChild(im);L.appendChild(d)});
+}
+$("go").onclick=function(){KEY=$("pw").value;load().catch(function(e){$("er").textContent=e.message})};
+$("out").onclick=function(){sessionStorage.removeItem("ak");location.reload()};
+if(KEY)load().catch(function(){sessionStorage.removeItem("ak")});
+setInterval(function(){if(KEY&&!$("app").classList.contains("hide"))load().catch(function(){})},20000);
+</script></main></body></html>
